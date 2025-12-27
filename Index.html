@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Permintaan Sparepart + Foto</title>
+    <style>
+        /* --- RESET & BASIC STYLE --- */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        /* --- CONTAINER KERTAS --- */
+        .page-container {
+            background-color: white;
+            max-width: 210mm; /* Lebar A4 */
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 20px 40px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            border-radius: 5px;
+            position: relative;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .header h2 { margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+        .header p { margin: 5px 0 0; font-size: 0.9em; color: #666; }
+
+        /* --- FORM GRID --- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px 40px;
+            margin-bottom: 20px;
+        }
+        .form-group { margin-bottom: 5px; }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            font-size: 0.85em;
+            margin-bottom: 5px;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        /* --- TABLE STYLE --- */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+        th, td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: center;
+        }
+        th { background-color: #eee; }
+        td input {
+            width: 100%;
+            border: none;
+            padding: 5px;
+            text-align: center;
+        }
+        td input:focus { outline: 2px solid #007bff; background: #fff; }
+        td:nth-child(6) input { text-align: left; }
+
+        /* --- PHOTO UPLOAD SECTION (NEW) --- */
+        .photo-section {
+            margin-top: 20px;
+            border: 1px solid #333;
+            padding: 10px;
+        }
+        .photo-title {
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            background: #eee;
+            padding: 5px;
+            border-bottom: 1px solid #333;
+        }
+        .photo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr; /* 3 Kolom Foto */
+            gap: 10px;
+        }
+        .photo-box {
+            border: 2px dashed #ccc;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: #fafafa;
+        }
+        .photo-box img {
+            max-width: 100%;
+            max-height: 100%;
+            display: none; /* Hidden by default */
+            object-fit: contain;
+        }
+        .photo-box input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+        .photo-placeholder {
+            color: #888;
+            font-size: 0.8em;
+            text-align: center;
+            padding: 10px;
+        }
+        .remove-photo {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: red;
+            color: white;
+            border: none;
+            font-size: 10px;
+            padding: 2px 5px;
+            cursor: pointer;
+            z-index: 3;
+            display: none;
+        }
+
+        /* --- TOMBOL AKSI --- */
+        .action-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 0.9em;
+            margin-right: 10px;
+        }
+        .delete-btn { background-color: #dc3545; padding: 4px 8px; font-size: 0.8em; }
+        .print-btn { background-color: #007bff; }
+        .btn-container { margin-top: 20px; margin-bottom: 30px; text-align: center; }
+
+        /* --- SIGNATURE SECTION --- */
+        .signature-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            text-align: center;
+            font-size: 0.9em;
+            page-break-inside: avoid; /* Mencegah tanda tangan terpotong saat print */
+        }
+        .sig-box { width: 22%; }
+        .sig-line { margin-top: 60px; border-bottom: 1px solid #333; }
+
+        /* --- RESPONSIVE MOBILE --- */
+        @media (max-width: 600px) {
+            .page-container { padding: 10px 15px; width: 100%; }
+            .form-grid { grid-template-columns: 1fr; gap: 10px; }
+            .signature-section { flex-wrap: wrap; }
+            .sig-box { width: 48%; margin-bottom: 20px; }
+            .photo-grid { grid-template-columns: 1fr; } /* Foto jadi 1 kolom di HP */
+        }
+
+        /* --- PRINT MODE --- */
+        @media print {
+            body { background-color: white; padding: 0; -webkit-print-color-adjust: exact; }
+            .page-container { 
+                box-shadow: none; width: 100%; max-width: 100%; 
+                margin: 0; border: none; padding: 0; 
+            }
+            .btn-container, .delete-btn-col, .remove-photo { display: none !important; }
+            
+            /* Sembunyikan placeholder upload saat diprint jika ada foto */
+            .photo-box { border: 1px solid #ccc; border-style: solid; }
+            .photo-placeholder { display: none; } 
+            
+            /* Hilangkan border input */
+            input, select { border: none !important; padding: 0 !important; appearance: none; }
+            select { background: transparent; }
+            ::-webkit-input-placeholder { color: transparent; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-container">
+    <div class="header">
+        <h2>FORMULIR PERMINTAAN SUKU CADANG</h2>
+        <p>(SPAREPART REQUEST FORM)</p>
+    </div>
+
+    <div class="form-grid">
+        <div class="left-col">
+            <div class="form-group">
+                <label>No. Dokumen</label>
+                <input type="text" value="PR-2025/XII/..." placeholder="Nomor Dokumen">
+            </div>
+            <div class="form-group">
+                <label>Nama Pemohon</label>
+                <input type="text" placeholder="Nama Mekanik/User">
+            </div>
+            <div class="form-group">
+                <label>Departemen</label>
+                <input type="text" placeholder="Workshop / Logistik">
+            </div>
+        </div>
+        <div class="right-col">
+            <div class="form-group">
+                <label>Tanggal Permintaan</label>
+                <input type="date" id="tglRequest">
+            </div>
+            <div class="form-group">
+                <label>Kode Unit / Model</label>
+                <input type="text" placeholder="Contoh: EX-01 / PC200-8">
+            </div>
+            <div class="form-group">
+                <label>HM / KM Unit</label>
+                <input type="number" placeholder="Input HM Terakhir">
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="itemTable">
+            <thead>
+                <tr>
+                    <th style="width: 5%;">No</th>
+                    <th style="width: 20%;">Part Number</th>
+                    <th style="width: 30%;">Nama Sparepart / Deskripsi</th>
+                    <th style="width: 10%;">Qty</th>
+                    <th style="width: 10%;">Satuan</th>
+                    <th style="width: 20%;">Keterangan</th>
+                    <th class="delete-btn-col" style="width: 5%;">Hapus</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1</td>
+                    <td><input type="text" placeholder="P/N..."></td>
+                    <td><input type="text" placeholder="Nama Barang..."></td>
+                    <td><input type="number" placeholder="0"></td>
+                    <td><input type="text" placeholder="Pcs"></td>
+                    <td><input type="text" placeholder="Ket..."></td>
+                    <td class="delete-btn-col"><button class="action-btn delete-btn" onclick="deleteRow(this)">X</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="btn-container" style="text-align: left; margin-top: -10px;">
+        <button class="action-btn" onclick="addRow()" style="font-size: 0.8em;">+ Tambah Item</button>
+    </div>
+
+    <div class="photo-section">
+        <div class="photo-title">D. DOKUMENTASI / FOTO SPAREPART (Klik kotak untuk upload/kamera)</div>
+        <div class="photo-grid">
+            <div class="photo-box">
+                <div class="photo-placeholder">
+                    📷 Foto 1<br><small>Klik untuk ambil/pilih foto</small>
+                </div>
+                <img id="imgPreview1" alt="Foto 1">
+                <input type="file" accept="image/*" onchange="previewImage(this, 'imgPreview1', 'btnRem1')">
+                <button id="btnRem1" class="remove-photo" onclick="removeImage('imgPreview1', this, event)">X</button>
+            </div>
+            <div class="photo-box">
+                <div class="photo-placeholder">
+                    📷 Foto 2<br><small>Klik untuk ambil/pilih foto</small>
+                </div>
+                <img id="imgPreview2" alt="Foto 2">
+                <input type="file" accept="image/*" onchange="previewImage(this, 'imgPreview2', 'btnRem2')">
+                <button id="btnRem2" class="remove-photo" onclick="removeImage('imgPreview2', this, event)">X</button>
+            </div>
+            <div class="photo-box">
+                <div class="photo-placeholder">
+                    📷 Foto 3<br><small>Klik untuk ambil/pilih foto</small>
+                </div>
+                <img id="imgPreview3" alt="Foto 3">
+                <input type="file" accept="image/*" onchange="previewImage(this, 'imgPreview3', 'btnRem3')">
+                <button id="btnRem3" class="remove-photo" onclick="removeImage('imgPreview3', this, event)">X</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="signature-section">
+        <div class="sig-box">
+            <div>Diajukan Oleh,</div>
+            <div class="sig-line"></div>
+            <div>Mekanik / User</div>
+        </div>
+        <div class="sig-box">
+            <div>Diketahui Oleh,</div>
+            <div class="sig-line"></div>
+            <div>Kepala Mekanik</div>
+        </div>
+        <div class="sig-box">
+            <div>Dicek Oleh,</div>
+            <div class="sig-line"></div>
+            <div>Logistik / Gudang</div>
+        </div>
+        <div class="sig-box">
+            <div>Disetujui Oleh,</div>
+            <div class="sig-line"></div>
+            <div>Site Manager</div>
+        </div>
+    </div>
+
+    <div class="btn-container">
+        <button class="action-btn print-btn" onclick="window.print()">🖨️ Cetak Form / Simpan PDF</button>
+    </div>
+</div>
+
+<script>
+    // Set tanggal hari ini
+    document.getElementById('tglRequest').valueAsDate = new Date();
+
+    // Fungsi Tambah Baris
+    function addRow() {
+        const table = document.getElementById("itemTable").getElementsByTagName('tbody')[0];
+        const newRow = table.insertRow();
+        const rowCount = table.rows.length;
+        newRow.innerHTML = `
+            <td>${rowCount}</td>
+            <td><input type="text" placeholder="P/N..."></td>
+            <td><input type="text" placeholder="Nama Barang..."></td>
+            <td><input type="number" placeholder="0"></td>
+            <td><input type="text" placeholder="Pcs"></td>
+            <td><input type="text" placeholder="Ket..."></td>
+            <td class="delete-btn-col"><button class="action-btn delete-btn" onclick="deleteRow(this)">X</button></td>
+        `;
+    }
+
+    // Fungsi Hapus Baris
+    function deleteRow(btn) {
+        const row = btn.parentNode.parentNode;
+        const table = row.parentNode;
+        if(table.rows.length > 1) {
+            table.removeChild(row);
+            // Re-numbering
+            for (let i = 0; i < table.rows.length; i++) {
+                table.rows[i].cells[0].innerText = i + 1;
+            }
+        } else {
+            alert("Minimal 1 baris.");
+        }
+    }
+
+    // Fungsi Preview Gambar
+    function previewImage(input, imgId, btnId) {
+        const file = input.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(imgId);
+                const btn = document.getElementById(btnId);
+                
+                img.src = e.target.result;
+                img.style.display = 'block';
+                btn.style.display = 'block';
+                
+                // Sembunyikan placeholder text di sibling element
+                const placeholder = input.parentElement.querySelector('.photo-placeholder');
+                if(placeholder) placeholder.style.display = 'none';
+            }
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Fungsi Hapus Gambar
+    function removeImage(imgId, btn, event) {
+        event.preventDefault(); // Mencegah trigger input file
+        const img = document.getElementById(imgId);
+        const parent = img.parentElement;
+        const input = parent.querySelector('input[type="file"]');
+        const placeholder = parent.querySelector('.photo-placeholder');
+
+        img.src = "";
+        img.style.display = 'none';
+        btn.style.display = 'none';
+        input.value = ""; // Reset input value
+        if(placeholder) placeholder.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
